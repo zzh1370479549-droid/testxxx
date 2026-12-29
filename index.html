@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0c0f">
+  <meta name="description" content="通过 Web MIDI 在浏览器中切换 Yamaha MODX M7 的 Live Set 音色，支持 16 页 × 16 槽位的命名、配色与一键切换。">
+  <meta name="color-scheme" content="dark">
+  <title>MODX M7 Live Set 切换台</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand__mark" src="./icons/icon.svg" width="42" height="42" alt="">
+        <div class="brand__text">
+          <h1 class="brand__title">MODX M7 <span>Live Set</span></h1>
+          <p class="brand__sub">音色切换台</p>
+        </div>
+      </div>
+
+      <div class="conn" aria-label="MIDI 连接">
+        <span id="connStatus" class="status status--idle" title="未连接">
+          <span class="status__dot" aria-hidden="true"></span>
+          <span id="connStatusText">未连接</span>
+        </span>
+        <div class="conn__device">
+          <select id="deviceSelect" class="select" aria-label="MIDI 输出设备" disabled>
+            <option value="">连接后选择设备</option>
+          </select>
+        </div>
+        <button id="connectBtn" class="btn btn--primary" type="button">连接 MIDI</button>
+        <button id="helpBtn" class="icon-btn" type="button" aria-label="使用说明" title="使用说明">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+        <button id="settingsBtn" class="icon-btn" type="button" aria-label="设置" title="设置">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="unsupportedBanner" class="banner" role="alert" hidden>
+      当前浏览器无法使用 Web MIDI。请使用电脑版 <strong>Chrome</strong> 或 <strong>Edge</strong>（通过 HTTPS 或 localhost 打开）来连接 MODX M7；手机 / 平板浏览器对 Web MIDI 的支持有限。你仍然可以浏览和编辑音色名称。
+    </div>
+
+    <main class="deck">
+      <div class="toolbar">
+        <div class="field">
+          <label class="field__label" for="bankSelect">Live Set 库</label>
+          <div class="field__row">
+            <select id="bankSelect" class="select" aria-label="Live Set 库"></select>
+            <button id="syncBankBtn" class="btn btn--ghost btn--sm" type="button" disabled>同步到琴</button>
+          </div>
+        </div>
+
+        <div class="now" aria-live="polite">
+          <span class="now__label">当前音色</span>
+          <span id="nowBadge" class="now__badge" hidden>01-01</span>
+          <span id="nowName" class="now__name is-empty">尚未切换</span>
+        </div>
+
+        <button id="resendBtn" class="btn btn--ghost" type="button" disabled title="重新发送当前音色的切换指令">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+          重发
+        </button>
+      </div>
+
+      <nav class="pagetabs" aria-label="Live Set 页面">
+        <button id="prevPageBtn" class="pagetabs__arrow" type="button" aria-label="上一页" title="上一页（[）">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div id="pageTabs" class="pagetabs__track" aria-label="页面列表"></div>
+        <button id="nextPageBtn" class="pagetabs__arrow" type="button" aria-label="下一页" title="下一页（]）">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </nav>
+
+      <div class="pagehead">
+        <div class="pagehead__title">
+          <span id="pageIndexLabel" class="pagehead__index">第 01 页</span>
+          <button id="renamePageBtn" class="pagehead__name is-empty" type="button" title="为本页命名" aria-label="重命名本页">
+            <span id="pageNameLabel">点击为本页命名</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+        </div>
+        <div id="pageHint" class="pagehead__hint">点击音色格切换 · 右上角铅笔可编辑名称</div>
+      </div>
+
+      <div id="padGrid" class="grid" role="group" aria-label="音色槽位"></div>
+    </main>
+
+    <footer class="footer">
+      <span id="footerKeys" class="footer__keys">快捷键：1–4 / Q–R / A–F / Z–V 切换槽位 · [ ] 翻页</span>
+      <span class="footer__touch">点击音色格切换音色 · 铅笔按钮编辑名称与颜色</span>
+      <span id="footerProtocol">MIDI 通道 1 · CC0=62 · CC32=页码−1 · PC=槽位−1</span>
+    </footer>
+  </div>
+
+  <!-- 编辑槽位 -->
+  <dialog id="slotDialog" class="modal" aria-labelledby="slotDialogTitle">
+    <div class="modal__card modal__card--sm">
+      <header class="modal__head">
+        <div>
+          <p id="slotDialogEyebrow" class="modal__eyebrow">第 01 页 · 槽位 01</p>
+          <h2 id="slotDialogTitle" class="modal__title">编辑音色格</h2>
+        </div>
+        <button class="icon-btn icon-btn--sm" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div class="modal__body">
+        <label class="form-label" for="slotNameInput">音色名称</label>
+        <input id="slotNameInput" class="input" type="text" maxlength="32" placeholder="例如：钢琴 + 弦乐" autocomplete="off" enterkeyhint="done">
+        <p class="form-hint">名称只保存在此浏览器中，不会写入琴内；留空则显示「未命名」。</p>
+        <div id="colorLabel" class="form-label form-label--spaced">颜色标记</div>
+        <div id="colorPalette" class="palette" role="group" aria-labelledby="colorLabel"></div>
+      </div>
+      <footer class="modal__foot modal__foot--split">
+        <button id="slotResetBtn" class="btn btn--ghost-danger" type="button" title="清空名称并恢复自动配色">重置此格</button>
+        <div class="modal__foot-right">
+          <button class="btn btn--ghost" type="button" data-close-dialog>取消</button>
+          <button id="slotSaveBtn" class="btn btn--primary" type="button">保存</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 编辑页面名称 -->
+  <dialog id="pageDialog" class="modal" aria-labelledby="pageDialogTitle">
+    <div class="modal__card modal__card--sm">
+      <header class="modal__head">
+        <div>
+          <p id="pageDialogEyebrow" class="modal__eyebrow">第 01 页</p>
+          <h2 id="pageDialogTitle" class="modal__title">页面名称</h2>
+        </div>
+        <button class="icon-btn icon-btn--sm" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div class="modal__body">
+        <label class="form-label" for="pageNameInput">页面名称</label>
+        <input id="pageNameInput" class="input" type="text" maxlength="24" placeholder="例如：演出前半场" autocomplete="off" enterkeyhint="done">
+        <p class="form-hint">会显示在页面标签和标题处，方便现场快速定位；留空则只显示页码。</p>
+      </div>
+      <footer class="modal__foot">
+        <button class="btn btn--ghost" type="button" data-close-dialog>取消</button>
+        <button id="pageSaveBtn" class="btn btn--primary" type="button">保存</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 设置 -->
+  <dialog id="settingsDialog" class="modal" aria-labelledby="settingsTitle">
+    <div class="modal__card modal__card--wide">
+      <header class="modal__head">
+        <div>
+          <p class="modal__eyebrow">MIDI 与配置</p>
+          <h2 id="settingsTitle" class="modal__title">设置</h2>
+        </div>
+        <button class="icon-btn icon-btn--sm" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div class="modal__body">
+        <div id="settingsNotice" class="notice" role="status" aria-live="polite" hidden></div>
+
+        <section class="setting">
+          <div class="setting__text">
+            <label class="form-label" for="channelSelect">MIDI 通道</label>
+            <p class="form-hint">槽位切换指令使用的通道，需与琴上的 MIDI I/O Channel 一致（通常为 1）。SysEx 不区分通道。</p>
+          </div>
+          <select id="channelSelect" class="select setting__select setting__select--sm" aria-label="MIDI 通道"></select>
+        </section>
+
+        <section class="setting">
+          <div class="setting__text">
+            <label class="form-label" for="sysexSelect">切换音色库时同步琴上的 Live Set 库</label>
+            <p class="form-hint">MIDI 切换指令只作用于琴上「当前」的 Live Set 库。在这里选择格式后，切换上方的「Live Set 库」会同时发送 SysEx 切换琴上的库。该 SysEx 为社区验证的方法，并非官方文档功能，需要浏览器授予 SysEx 权限。</p>
+          </div>
+          <div class="setting__control">
+            <select id="sysexSelect" class="select" aria-label="SysEx 库切换格式"></select>
+            <p id="sysexTemplate" class="code-line"></p>
+          </div>
+        </section>
+
+        <section class="setting setting--stack">
+          <h3 class="section-title">配置管理</h3>
+          <p class="form-hint">所有名称与颜色只保存在此浏览器（localStorage）。更换设备、浏览器或清理站点数据前，请先导出备份。</p>
+          <div class="btn-row">
+            <button id="exportBtn" class="btn btn--ghost" type="button">导出配置</button>
+            <button id="importBtn" class="btn btn--ghost" type="button">导入配置</button>
+            <input id="importFile" type="file" accept="application/json,.json" hidden>
+            <button id="resetBankBtn" class="btn btn--ghost-danger" type="button">重置当前库</button>
+          </div>
+        </section>
+
+        <section class="setting setting--stack">
+          <div class="section-head">
+            <h3 class="section-title">MIDI 发送记录</h3>
+            <button id="clearLogBtn" class="link-btn" type="button">清空</button>
+          </div>
+          <div id="logList" class="log" role="log" aria-label="MIDI 发送记录"></div>
+        </section>
+      </div>
+      <footer class="modal__foot">
+        <button class="btn btn--primary" type="button" data-close-dialog>完成</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- 使用说明 -->
+  <dialog id="helpDialog" class="modal" aria-labelledby="helpTitle">
+    <div class="modal__card modal__card--wide">
+      <header class="modal__head">
+        <div>
+          <p class="modal__eyebrow">快速上手</p>
+          <h2 id="helpTitle" class="modal__title">使用说明</h2>
+        </div>
+        <button class="icon-btn icon-btn--sm" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div class="modal__body help">
+        <ol class="steps">
+          <li><strong>连接琴</strong>：用支持数据传输的 USB 线把 MODX M7 接到电脑，在琴上确认 USB MIDI 已启用。</li>
+          <li><strong>允许 MIDI</strong>：用电脑版 Chrome 或 Edge 打开本页，点击右上角「连接 MIDI」，在浏览器弹窗中允许使用 MIDI 设备。若希望切换音色库，请允许 SysEx。</li>
+          <li><strong>选择设备</strong>：在设备下拉框中选中 MODX M7（通常显示为 MODX M7 或 Digital Keyboard）。</li>
+          <li><strong>切换音色</strong>：点击音色格即可切换；右上角的铅笔按钮可编辑名称与颜色，设置保存在本机浏览器中。</li>
+          <li><strong>对齐音色库</strong>：网页上的「Live Set 库」用于管理不同库的命名。如需网页同时切换琴上的库，请在设置里开启 SysEx 同步（默认已开启 MODX M 格式）。</li>
+        </ol>
+
+        <h3 class="help__h3">键盘快捷键</h3>
+        <div class="keys">
+          <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> → 槽位 1–4</div>
+          <div><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> → 槽位 5–8</div>
+          <div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> → 槽位 9–12</div>
+          <div><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd> → 槽位 13–16</div>
+          <div><kbd>[</kbd> / <kbd>]</kbd>（或 PageUp / PageDown）→ 上一页 / 下一页</div>
+        </div>
+
+        <h3 class="help__h3">常见问题</h3>
+        <ul class="faq">
+          <li><strong>点击音色格没有反应？</strong>确认右上角显示「已连接」；检查琴上的 MIDI I/O Channel 是否与设置中的 MIDI 通道一致；确认目标槽位不是空的；换一个 USB 接口或数据线再试。</li>
+          <li><strong>为什么琴上的音色库没变？</strong>官方的槽位切换指令无法指定库，只能切换琴上当前 Live Set 库内的槽位。请用「同步到琴」按钮或开启 SysEx 库同步；若琴的系统版本较旧，把设置里的 SysEx 格式换成对应版本。</li>
+          <li><strong>页面显示无法使用 Web MIDI？</strong>请使用电脑版 Chrome / Edge，并通过 HTTPS（GitHub Pages 默认就是 HTTPS）或 localhost 打开。手机、平板和 iOS 浏览器的支持有限。</li>
+          <li><strong>音色名称保存在哪里？</strong>只保存在当前浏览器的 localStorage 中，不会上传，也不会写入琴内。清理浏览器数据前请先在设置中导出备份。</li>
+        </ul>
+
+        <h3 class="help__h3">发送的 MIDI 指令</h3>
+        <div class="proto">
+          <p><span>槽位切换</span>（通道 n，n = 1–16）</p>
+          <code>CC0 = 62 → CC32 = 页码 0–15 → Program Change = 槽位 0–15</code>
+          <p><span>切换琴上 Live Set 库</span>（SysEx，MODX M OS 3.00 及以上）</p>
+          <code>F0 43 10 7F 1C 0D 02 00 00 00 xx F7</code>
+          <p class="proto__note">xx = 00 为预设库；01–08 为用户库 User 1–8；09 起为扩展库 Library。SysEx 库切换地址来自社区验证，并非 Yamaha 官方文档功能，系统升级后若失效请把格式切换为「不发送」。</p>
+        </div>
+
+        <p class="help__note">本页面是独立的第三方工具，与 Yamaha 官方无关。全部逻辑与数据都运行在你的浏览器本地；首次联网打开后可离线使用（PWA）。</p>
+      </div>
+      <footer class="modal__foot">
+        <button class="btn btn--primary" type="button" data-close-dialog>知道了</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

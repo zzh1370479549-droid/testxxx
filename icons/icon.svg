@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#232a34"/>
+      <stop offset="1" stop-color="#0d1014"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#sheen)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="14.25" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
+  <!-- 4 × 4 音色格：四列分别使用琥珀 / 碧绿 / 蓝 / 玫红 -->
+  <g>
+    <rect x="12" y="12" width="8.4" height="8.4" rx="2.2" fill="#f6a723"/>
+    <rect x="22.4" y="12" width="8.4" height="8.4" rx="2.2" fill="#2a323d"/>
+    <rect x="32.8" y="12" width="8.4" height="8.4" rx="2.2" fill="#2a323d"/>
+    <rect x="43.2" y="12" width="8.4" height="8.4" rx="2.2" fill="#2a323d"/>
+
+    <rect x="12" y="22.4" width="8.4" height="8.4" rx="2.2" fill="#3a4350"/>
+    <rect x="22.4" y="22.4" width="8.4" height="8.4" rx="2.2" fill="#2ec4b6"/>
+    <rect x="32.8" y="22.4" width="8.4" height="8.4" rx="2.2" fill="#3a4350"/>
+    <rect x="43.2" y="22.4" width="8.4" height="8.4" rx="2.2" fill="#2a323d"/>
+
+    <rect x="12" y="32.8" width="8.4" height="8.4" rx="2.2" fill="#2a323d"/>
+    <rect x="22.4" y="32.8" width="8.4" height="8.4" rx="2.2" fill="#2e3742"/>
+    <rect x="32.8" y="32.8" width="8.4" height="8.4" rx="2.2" fill="#5b9cff"/>
+    <rect x="43.2" y="32.8" width="8.4" height="8.4" rx="2.2" fill="#3a4350"/>
+
+    <rect x="12" y="43.2" width="8.4" height="8.4" rx="2.2" fill="#3a4350"/>
+    <rect x="22.4" y="43.2" width="8.4" height="8.4" rx="2.2" fill="#2a323d"/>
+    <rect x="32.8" y="43.2" width="8.4" height="8.4" rx="2.2" fill="#2a323d"/>
+    <rect x="43.2" y="43.2" width="8.4" height="8.4" rx="2.2" fill="#f06aa9"/>
+  </g>
+  <!-- 当前选中格的确认点 -->
+  <circle cx="46.4" cy="15.8" r="2.2" fill="#0d1014"/>
+</svg>

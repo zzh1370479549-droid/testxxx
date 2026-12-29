@@ -2,7 +2,7 @@
 
 一个纯静态的网页工具：用浏览器通过 **Web MIDI** 直接切换 Yamaha **MODX M7** 的 Live Set 音色（16 页 × 16 槽位），并把常用音色命名、配色，做成现场可用的音色面板。
 
-> 在线地址：<https://zzh1370479549-droid.github.io/testxxx/>（部署到 GitHub Pages 后可用）
+> 在线地址：<https://zzh1370479549-droid.github.io/testxxx/>（已通过 GitHub Pages 发布，HTTPS）
 >
 > 独立第三方工具，与 Yamaha 官方无关。
 
